@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mimi's Cozy Study — Escape Room</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#f7dcc4;color:#6b4232;font-family:'Comic Sans MS','Chalkboard SE','Segoe UI',system-ui,sans-serif;overflow:hidden;height:100vh}
+  #wrap{display:flex;flex-direction:column;height:100vh;max-width:1280px;margin:0 auto;background:#fff6ea;box-shadow:0 0 40px #d9a06666}
+  header{display:flex;align-items:center;gap:12px;padding:8px 16px;background:#fff1dc;border-bottom:3px dashed #e8a87c}
+  header h1{font-size:19px;color:#b5563c;white-space:nowrap}
+  #objectives{display:flex;gap:6px;flex:1;justify-content:center;flex-wrap:wrap}
+  .obj{font-size:12px;padding:4px 12px;border:2px solid #ecc39f;border-radius:20px;color:#a9765a;background:#fffaf2}
+  .obj.done{color:#4e8a5a;border-color:#9fd0a8;background:#eaf7ec;text-decoration:line-through}
+  .obj.now{color:#b5563c;border-color:#f2a65a;background:#ffe9d2;box-shadow:0 2px 0 #f2a65a}
+  #timer{font-size:15px;color:#b5563c;font-variant-numeric:tabular-nums;font-weight:bold}
+  button{font-family:inherit;cursor:pointer;background:#ffb26b;color:#7a3b22;border:2px solid #e08a4c;border-radius:20px;padding:5px 16px;font-size:13px;font-weight:bold;box-shadow:0 3px 0 #e08a4c}
+  button:hover{background:#ffc08a}
+  button:active{transform:translateY(2px);box-shadow:0 1px 0 #e08a4c}
+  #stage{flex:1;position:relative;background:#ffe8d6;min-height:0}
+  svg{width:100%;height:100%;display:block}
+  .hot{fill:transparent;stroke:transparent;cursor:pointer}
+  .hot:hover{fill:#ffffff33;stroke:#f2a65a;stroke-width:3;stroke-dasharray:2 9;stroke-linecap:round}
+  #bar{display:flex;align-items:center;gap:14px;padding:8px 16px;background:#fff1dc;border-top:3px dashed #e8a87c;min-height:66px}
+  #msg{flex:1;font-size:15px;color:#7a4a36;line-height:1.35}
+  #inv{display:flex;gap:8px;align-items:center}
+  #inv .lbl{font-size:11px;letter-spacing:2px;color:#c08a68;font-weight:bold}
+  .slot{width:56px;height:50px;border:2.5px dashed #ecc39f;border-radius:16px;background:#fffaf2;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font-size:21px}
+  .slot small{font-size:8px;white-space:nowrap;color:#c08a68;letter-spacing:.5px;font-weight:bold}
+  .slot.sel{border:2.5px solid #f2a65a;box-shadow:0 3px 0 #f2a65a;background:#ffe9d2;transform:rotate(-3deg)}
+  .slot.empty{cursor:default;opacity:.55}
+  .modal{position:absolute;inset:0;background:#7a4a3655;display:none;align-items:center;justify-content:center;z-index:5}
+  .modal.open{display:flex}
+  .panel{background:#fffaf2;border:3px solid #e8a87c;border-radius:26px;padding:24px 32px;text-align:center;box-shadow:0 14px 0 #e8a87c55,0 24px 50px #7a4a3644;max-width:560px}
+  .panel h2{color:#b5563c;margin-bottom:10px;font-size:23px}
+  .panel p{font-size:15px;line-height:1.55;color:#7a4a36}
+  #padDisplay{font-size:34px;letter-spacing:14px;background:#eaf7ec;color:#4e8a5a;border:3px solid #9fd0a8;border-radius:16px;padding:6px 0 6px 14px;margin:12px auto;width:230px;font-family:'Courier New',monospace;font-weight:bold}
+  .pad{display:grid;grid-template-columns:repeat(3,64px);gap:9px;justify-content:center;margin:10px 0}
+  .pad button{font-size:20px;padding:12px 0;background:#ffe9d2;border-color:#ecc39f;box-shadow:0 3px 0 #ecc39f;color:#b5563c}
+  .pad button:hover{background:#ffd9b8}
+  #notePaper{background:#fff3c9;color:#7a5a2a;border-radius:6px;padding:20px 26px;transform:rotate(-1.5deg);box-shadow:0 8px 20px #7a4a3633;font-size:16px;line-height:1.7;text-align:left}
+  .bookRow{display:flex;gap:7px;justify-content:center;margin:16px 0}
+  .book{width:46px;height:122px;border-radius:10px 10px 4px 4px;cursor:pointer;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;font-size:13px;letter-spacing:2px;color:#fff;font-weight:bold;text-shadow:0 1px 2px #0005;border:2px solid #0002;transition:transform .25s}
+  .book:hover{transform:translateY(-8px) rotate(-2deg)}
+  .book.pulled{transform:translateY(-24px);box-shadow:0 8px 14px #7a4a3644}
+  .stars{font-size:28px;letter-spacing:6px}
+  @keyframes glow{0%,100%{opacity:.75}50%{opacity:1}}
+  .lampGlow{animation:glow 3.2s infinite}
+  @keyframes sway{0%,100%{transform:rotate(6deg)}50%{transform:rotate(-6deg)}}
+  #pendulum{transform-origin:1046px 150px;animation:sway 2s ease-in-out infinite}
+  @keyframes twinkle{0%,100%{opacity:.4}50%{opacity:1}}
+  .star{animation:twinkle 2.6s infinite}
+  @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.035,1.06)}}
+  #catBody{transform-origin:640px 512px;animation:breathe 3.4s ease-in-out infinite}
+  @keyframes tailFlick{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-9deg)}}
+  #catTail{transform-origin:716px 516px;animation:tailFlick 4.5s ease-in-out infinite}
+  @keyframes zFloat{0%{opacity:0;transform:translateY(0)}30%{opacity:.9}100%{opacity:0;transform:translateY(-26px)}}
+  .zzz{animation:zFloat 3.6s ease-in-out infinite}
+  @keyframes steamUp{0%{opacity:0;transform:translateY(0)}40%{opacity:.8}100%{opacity:0;transform:translateY(-14px)}}
+  .steam{animation:steamUp 2.8s ease-in-out infinite}
+  @keyframes bulbGlow{0%,100%{opacity:.55}50%{opacity:1}}
+  .bulb{animation:bulbGlow 2.2s ease-in-out infinite}
+</style>
+</head>
+<body>
+<div id="wrap">
+<header>
+  <h1>🐱 Mimi's Cozy Study</h1>
+  <div id="objectives">
+    <span class="obj now" id="obj1">① Find a way into the desk</span>
+    <span class="obj" id="obj2">② The books keep a secret</span>
+    <span class="obj" id="obj3">③ Open the door keypad</span>
+  </div>
+  <div id="timer">00:00</div>
+  <button id="hintBtn">💡 Hint</button>
+  <button id="restartBtn">↺ Restart</button>
+</header>
+<div id="stage">
+<svg id="scene" viewBox="0 0 1280 560" preserveAspectRatio="xMidYMid meet" aria-label="A cozy storybook study with a sleeping cat">
+<defs>
+  <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3c2"/><stop offset="1" stop-color="#ffd3ae"/></linearGradient>
+  <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0aa72"/><stop offset="1" stop-color="#c98d55"/></linearGradient>
+  <pattern id="dots" width="52" height="52" patternUnits="userSpaceOnUse"><circle cx="13" cy="13" r="3" fill="#ffffff55"/><circle cx="39" cy="39" r="3" fill="#ffffff40"/></pattern>
+  <pattern id="gingham" width="18" height="18" patternUnits="userSpaceOnUse"><rect width="18" height="18" fill="#fff0f3"/><rect width="9" height="18" fill="#f7a8b8" opacity=".55"/><rect width="18" height="9" fill="#f7a8b8" opacity=".55"/></pattern>
+  <radialGradient id="lampLight" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe29a" stop-opacity=".65"/><stop offset="1" stop-color="#ffe29a" stop-opacity="0"/></radialGradient>
+</defs>
+
+<rect width="1280" height="428" fill="url(#wall)"/><rect width="1280" height="428" fill="url(#dots)"/>
+<rect y="356" width="1280" height="72" fill="#bfe3cf"/>
+<rect y="350" width="1280" height="10" rx="5" fill="#fff6ea"/>
+<rect y="428" width="1280" height="132" fill="url(#floor)"/>
+<g stroke="#b57a44" stroke-width="3" stroke-linecap="round"><path d="M0 462 H1280M0 498 H1280M0 534 H1280"/><path d="M180 428 L110 560M460 428 L430 560M740 428 L750 560M1010 428 L1060 560"/></g>
+
+<!-- star string lights -->
+<g id="stringLights"></g>
+
+<!-- scalloped rug -->
+<g>
+  <ellipse cx="640" cy="512" rx="300" ry="46" fill="#f7a8b8"/>
+  <ellipse cx="640" cy="510" rx="262" ry="38" fill="#fbc4d0"/>
+  <ellipse cx="640" cy="508" rx="216" ry="30" fill="#ffe3ec"/>
+  <g fill="#f28ba8"><circle cx="470" cy="508" r="6"/><circle cx="540" cy="520" r="6"/><circle cx="760" cy="518" r="6"/><circle cx="820" cy="504" r="6"/></g>
+</g>
+
+<!-- sleeping cat on the rug -->
+<g id="cat">
+  <path id="catTail" d="M716 516 q44 4 40-26 q-2-14-16-12" fill="none" stroke="#f2994a" stroke-width="15" stroke-linecap="round"/>
+  <g id="catBody">
+    <ellipse cx="640" cy="514" rx="86" ry="30" fill="#f7a95c"/>
+    <path d="M596 492 q6 16 2 34 M632 488 q6 18 2 38 M668 492 q6 16 2 34" stroke="#e07f35" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <circle cx="566" cy="508" r="30" fill="#f7a95c"/>
+    <polygon points="544,490 540,464 564,480" fill="#f7a95c"/><polygon points="548,486 546,472 558,481" fill="#fbc4d0"/>
+    <polygon points="580,482 592,460 598,486" fill="#f7a95c"/><polygon points="584,480 591,468 594,482" fill="#fbc4d0"/>
+    <path d="M548 508 q6 5 12 0 M574 508 q6 5 12 0" stroke="#7a4a36" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <polygon points="564,516 572,516 568,521" fill="#e56b8c"/>
+    <path d="M540 518 h-16 M542 526 l-14 5 M596 518 h16 M594 526 l14 5" stroke="#d9a066" stroke-width="2.5" stroke-linecap="round"/>
+    <ellipse cx="600" cy="540" rx="20" ry="8" fill="#f7a95c"/><ellipse cx="676" cy="540" rx="20" ry="8" fill="#f7a95c"/>
+  </g>
+  <text class="zzz" x="528" y="470" font-size="20" fill="#a9765a" font-weight="bold">z</text>
+  <text class="zzz" x="512" y="452" font-size="26" fill="#a9765a" font-weight="bold" style="animation-delay:1.2s">z</text>
+  <text class="zzz" x="492" y="428" font-size="33" fill="#a9765a" font-weight="bold" style="animation-delay:2.4s">z</text>
+</g>
+
+<!-- round window, smiling moon -->
+<g>
+  <circle cx="640" cy="172" r="118" fill="#fff6ea"/>
+  <circle cx="640" cy="172" r="104" fill="#8ec9e8"/>
+  <clipPath id="winClip"><circle cx="640" cy="172" r="104"/></clipPath>
+  <g clip-path="url(#winClip)">
+    <rect x="536" y="68" width="208" height="208" fill="#7fb8dd"/>
+    <g fill="#fff"><circle class="star" cx="572" cy="112" r="3"/><circle class="star" cx="606" cy="86" r="2.4" style="animation-delay:.7s"/><circle class="star" cx="700" cy="100" r="2.6" style="animation-delay:1.3s"/><circle class="star" cx="566" cy="176" r="2.4" style="animation-delay:.4s"/><circle class="star" cx="716" cy="168" r="3" style="animation-delay:1.8s"/></g>
+    <circle cx="668" cy="140" r="34" fill="#fff3c9"/>
+    <path d="M652 138 q5 5 10 0 M676 138 q5 5 10 0" stroke="#c98d55" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M662 152 q7 6 14 0" stroke="#c98d55" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="648" cy="150" r="6" fill="#f7a8b8" opacity=".8"/><circle cx="692" cy="150" r="6" fill="#f7a8b8" opacity=".8"/>
+    <ellipse cx="592" cy="206" rx="42" ry="17" fill="#ffffff"/><ellipse cx="622" cy="196" rx="30" ry="15" fill="#ffffff"/>
+    <ellipse cx="700" cy="232" rx="46" ry="18" fill="#ffffff" opacity=".92"/>
+    <path d="M536 262 q52-30 104-6 q52 22 104-8 v28 H536Z" fill="#9fd0a8"/>
+    <g><circle cx="586" cy="252" r="5" fill="#f28ba8"/><circle cx="640" cy="246" r="5" fill="#ffd166"/><circle cx="694" cy="250" r="5" fill="#f28ba8"/></g>
+  </g>
+  <path d="M640 68 V276 M536 172 H744" stroke="#fff6ea" stroke-width="10"/>
+  <circle cx="640" cy="172" r="104" fill="none" stroke="#e8a87c" stroke-width="7"/>
+  <path d="M522 84 q-26 96-8 196 l44 0 q-16-100-6-196Z" fill="url(#gingham)" stroke="#e58aa0" stroke-width="3"/>
+  <path d="M758 84 q26 96 8 196 l-44 0 q16-100 6-196Z" fill="url(#gingham)" stroke="#e58aa0" stroke-width="3"/>
+  <circle cx="540" cy="196" r="9" fill="#f28ba8"/><circle cx="740" cy="196" r="9" fill="#f28ba8"/>
+  <rect x="540" y="282" width="200" height="14" rx="7" fill="#fff6ea" stroke="#e8a87c" stroke-width="3"/>
+  <g><rect x="566" y="258" width="30" height="26" rx="5" fill="#e56b8c"/><path d="M581 258 q-16-20-28-18 q4 16 20 20 M581 258 q0-24 12-32 q8 14-2 30 M581 258 q16-18 30-14 q-6 16-24 18" fill="#6fbf8a"/></g>
+  <g><rect x="688" y="262" width="26" height="22" rx="5" fill="#7fb8dd"/><circle cx="701" cy="250" r="11" fill="#ffd166"/><circle cx="701" cy="250" r="5" fill="#f2994a"/></g>
+</g>
+
+<!-- corkboard chart (clue in plain sight) -->
+<g id="chart">
+  <rect x="348" y="62" width="166" height="206" rx="16" fill="#d9a066" stroke="#b57a44" stroke-width="5"/>
+  <rect x="360" y="74" width="142" height="182" rx="10" fill="#f2cf9f"/>
+  <g transform="rotate(-3 431 108)"><rect x="378" y="86" width="106" height="40" rx="6" fill="#fffaf2"/><text x="431" y="103" text-anchor="middle" fill="#b5563c" font-size="13" font-weight="bold">✦ my star map ✦</text><text x="431" y="119" text-anchor="middle" fill="#a9765a" font-size="10.5">pull the books like this!</text></g>
+  <circle cx="384" cy="90" r="6" fill="#e56b8c"/><circle cx="478" cy="90" r="6" fill="#7fb8dd"/>
+  <g id="chartStars"></g>
+  <g transform="rotate(2 431 238)"><rect x="376" y="226" width="110" height="24" rx="6" fill="#fff3c9"/><text x="431" y="242" text-anchor="middle" fill="#a9765a" font-size="11">— Mimi 🐾</text></g>
+</g>
+
+<!-- little picture frames -->
+<g>
+  <g transform="rotate(-4 330 330)"><rect x="304" y="302" width="54" height="62" rx="8" fill="#fffaf2" stroke="#e8a87c" stroke-width="4"/><circle cx="331" cy="330" r="15" fill="#f7a95c"/><polygon points="320,322 318,308 330,317" fill="#f7a95c"/><polygon points="336,317 346,306 347,322" fill="#f7a95c"/><circle cx="325" cy="330" r="2.2" fill="#7a4a36"/><circle cx="337" cy="330" r="2.2" fill="#7a4a36"/><path d="M327 338 q4 3 8 0" stroke="#7a4a36" stroke-width="2" fill="none" stroke-linecap="round"/></g>
+  <g transform="rotate(3 806 118)"><rect x="776" y="88" width="62" height="56" rx="8" fill="#dff2fb" stroke="#7fb8dd" stroke-width="4"/><polygon points="788,122 807,104 826,122" fill="#e56b8c"/><rect x="794" y="122" width="26" height="16" fill="#fff6ea"/><rect x="803" y="128" width="8" height="10" fill="#b57a44"/><circle cx="826" cy="100" r="6" fill="#ffd166"/></g>
+</g>
+
+<!-- bookshelf -->
+<g id="shelf">
+  <rect x="34" y="56" width="266" height="384" rx="22" fill="#c98d55"/>
+  <rect x="50" y="72" width="234" height="352" rx="14" fill="#fff1dc"/>
+  <g id="shelfBooks"></g>
+  <rect x="50" y="176" width="234" height="12" rx="6" fill="#c98d55"/><rect x="50" y="286" width="234" height="12" rx="6" fill="#c98d55"/>
+  <g id="compartment" style="display:none">
+    <rect x="116" y="304" width="102" height="110" rx="14" fill="#7a4a36" stroke="#ffd166" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>
+    <text x="167" y="352" text-anchor="middle" font-size="34">⚙️</text>
+    <text x="167" y="382" text-anchor="middle" fill="#ffe9d2" font-size="12.5" font-weight="bold">a brass crank!</text>
+  </g>
+  <g><circle cx="92" cy="392" r="19" fill="#8ec9e8"/><path d="M76 384 q16-10 32 0 M76 400 q16 10 32 0" stroke="#fff" fill="none" stroke-width="3"/><path d="M92 373 v38" stroke="#fff" stroke-width="3"/></g>
+  <g><rect x="232" y="398" width="34" height="26" rx="6" fill="#f28ba8"/><path d="M249 398 q-14-18-26-16 q4 14 18 18 M249 398 q2-20 14-26 q6 12-4 24" fill="#6fbf8a"/></g>
+  <text x="167" y="452" text-anchor="middle" fill="#a9765a" font-size="13">📚 the story shelf</text>
+</g>
+
+<!-- desk -->
+<g id="desk">
+  <ellipse cx="640" cy="306" rx="220" ry="128" fill="url(#lampLight)" class="lampGlow"/>
+  <rect x="448" y="330" width="384" height="22" rx="11" fill="#b57a44"/>
+  <rect x="464" y="352" width="352" height="88" rx="16" fill="#d9a066"/>
+  <g id="drawer">
+    <rect x="558" y="362" width="164" height="64" rx="14" fill="#e8b57e" stroke="#b57a44" stroke-width="3"/>
+    <circle cx="640" cy="386" r="9" fill="#ffd166" stroke="#c98d55" stroke-width="3"/>
+    <text id="drawerLock" x="640" y="418" text-anchor="middle" font-size="14">🔒</text>
+  </g>
+  <rect x="482" y="364" width="58" height="62" rx="12" fill="#e8b57e" stroke="#b57a44" stroke-width="3"/><circle cx="511" cy="395" r="6" fill="#f28ba8"/>
+  <rect x="740" y="364" width="58" height="62" rx="12" fill="#e8b57e" stroke="#b57a44" stroke-width="3"/><circle cx="769" cy="395" r="6" fill="#7fb8dd"/>
+  <path d="M486 440 l-6 30 M794 440 l6 30" stroke="#b57a44" stroke-width="13" stroke-linecap="round"/>
+  <!-- mushroom lamp -->
+  <g><path d="M492 330 q0-34 8-48 l16 0 q8 14 8 48Z" fill="#fff6ea"/><path d="M462 288 q46-52 92 0 q-46 14-92 0Z" fill="#e56b8c"/><circle cx="488" cy="268" r="7" fill="#fff"/><circle cx="522" cy="260" r="5.5" fill="#fff"/><circle cx="508" cy="278" r="4.5" fill="#fff"/><ellipse cx="508" cy="332" rx="26" ry="6" fill="#e8a87c"/></g>
+  <!-- teacup with steam -->
+  <g><path class="steam" d="M600 292 q-5-10 0-18 q5-8 0-16" stroke="#c9b8a8" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <path class="steam" d="M618 292 q-5-10 0-18 q5-8 0-16" stroke="#c9b8a8" stroke-width="3.5" fill="none" stroke-linecap="round" style="animation-delay:1.4s"/>
+  <path d="M584 298 h52 l-6 30 q-20 8-40 0Z" fill="#7fb8dd"/><path d="M636 304 q18 2 14 14 q-3 10-18 8" fill="none" stroke="#7fb8dd" stroke-width="6"/>
+  <ellipse cx="610" cy="300" rx="26" ry="5" fill="#a9765a"/><ellipse cx="610" cy="334" rx="30" ry="5" fill="#dff2fb"/></g>
+  <!-- open book + pencil -->
+  <g><path d="M656 330 q22-12 44 0 v-26 q-22-12-44 0Z" fill="#fffaf2" stroke="#e8a87c" stroke-width="2.5"/><path d="M700 330 q22-12 44 0 v-26 q-22-12-44 0Z" fill="#fffaf2" stroke="#e8a87c" stroke-width="2.5"/><path d="M664 312 q14-7 28-1 M664 320 q14-7 28-1 M708 311 q14-6 28 1 M708 319 q14-6 28 1" stroke="#d9b48f" stroke-width="2.5" fill="none" stroke-linecap="round"/></g>
+  <g transform="rotate(24 770 322)"><rect x="764" y="300" width="9" height="38" rx="4" fill="#ffd166"/><polygon points="764,338 773,338 768.5,350" fill="#f7a8b8"/></g>
+  <!-- tiny globe -->
+  <g><circle cx="798" cy="298" r="24" fill="#8ec9e8"/><path d="M784 286 q10-8 18-2 q6 5 12 2 M786 310 q12 8 28 0" stroke="#6fbf8a" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M798 322 v8 M782 332 h32" stroke="#b57a44" stroke-width="5" stroke-linecap="round"/></g>
+  <text x="640" y="452" text-anchor="middle" fill="#a9765a" font-size="13">✏️ Mimi's desk</text>
+</g>
+
+<!-- cuckoo clock house -->
+<g id="clock">
+  <polygon points="978,150 1046,76 1114,150" fill="#e56b8c"/>
+  <polygon points="992,150 1046,92 1100,150" fill="#f28ba8"/>
+  <rect x="990" y="146" width="112" height="292" rx="18" fill="#d9a066"/>
+  <rect x="1002" y="158" width="88" height="268" rx="14" fill="#fff1dc"/>
+  <circle cx="1046" cy="206" r="40" fill="#fffaf2" stroke="#e8a87c" stroke-width="5"/>
+  <g id="clockTicks"></g>
+  <path d="M1046 206 L1046 180 M1046 206 L1064 216" stroke="#7a4a36" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="1046" cy="206" r="5" fill="#e56b8c"/>
+  <circle cx="1030" cy="218" r="6" fill="#fbc4d0"/><circle cx="1062" cy="218" r="6" fill="#fbc4d0"/>
+  <rect x="1012" y="256" width="68" height="132" rx="32" fill="#dff2fb" stroke="#e8a87c" stroke-width="3.5"/>
+  <g id="pendulum"><line x1="1046" y1="150" x2="1046" y2="344" stroke="#c98d55" stroke-width="4"/><circle cx="1046" cy="358" r="18" fill="#ffd166" stroke="#e8a87c" stroke-width="3"/><path d="M1038 358 q4 4 8 0 M1050 358 q4 4 8 0" stroke="#b57a44" stroke-width="2.5" fill="none" stroke-linecap="round"/></g>
+  <g id="clockKey"><circle cx="1024" cy="292" r="13" fill="#ffe29a" opacity=".85"/><text x="1024" y="301" text-anchor="middle" font-size="23" transform="rotate(20 1024 292)">🗝️</text></g>
+  <g><circle cx="1014" cy="412" r="7" fill="#f28ba8"/><circle cx="1046" cy="418" r="7" fill="#ffd166"/><circle cx="1078" cy="412" r="7" fill="#8ec9e8"/></g>
+  <text x="1046" y="452" text-anchor="middle" fill="#a9765a" font-size="13">🕰️ the cuckoo clock</text>
+</g>
+
+<!-- orrery on a stool -->
+<g id="orrery">
+  <rect x="856" y="394" width="98" height="16" rx="8" fill="#b57a44"/>
+  <path d="M870 410 l-5 30 M940 410 l5 30" stroke="#b57a44" stroke-width="10" stroke-linecap="round"/>
+  <line x1="905" y1="394" x2="905" y2="350" stroke="#c98d55" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="905" cy="338" r="17" fill="#ffd166" stroke="#f2994a" stroke-width="3"/>
+  <path d="M896 336 q4 4 8 0 M908 336 q4 4 8 0 M899 346 q6 5 12 0" stroke="#b57a44" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="905" cy="338" rx="48" ry="16" fill="none" stroke="#e8a87c" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round"/>
+  <ellipse cx="905" cy="338" rx="35" ry="27" fill="none" stroke="#f2c094" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round"/>
+  <g id="planets"></g>
+  <circle id="crankSocket" cx="954" cy="402" r="9" fill="#fffaf2" stroke="#e8a87c" stroke-width="3"/>
+  <text x="905" y="452" text-anchor="middle" fill="#a9765a" font-size="13">🪐 the planet toy</text>
+</g>
+
+<!-- mint door with wreath -->
+<g id="doorG">
+  <rect x="1142" y="92" width="124" height="348" rx="20" fill="#8fd0b2"/>
+  <rect x="1156" y="108" width="96" height="140" rx="46" fill="#dff2fb" stroke="#fff6ea" stroke-width="6"/>
+  <path d="M1204 108 V248 M1156 178 H1252" stroke="#fff6ea" stroke-width="6"/>
+  <circle cx="1232" cy="136" r="13" fill="#fff3c9"/>
+  <g id="doorLight"><rect x="1146" y="96" width="116" height="340" rx="18" fill="#fff3c9" opacity="0"/></g>
+  <g><circle cx="1204" cy="306" r="27" fill="none" stroke="#6fbf8a" stroke-width="11"/>
+  <g fill="#f28ba8"><circle cx="1184" cy="288" r="6"/><circle cx="1224" cy="288" r="6"/><circle cx="1204" cy="330" r="6"/></g>
+  <g fill="#ffd166"><circle cx="1204" cy="280" r="5"/><circle cx="1180" cy="312" r="5"/><circle cx="1228" cy="312" r="5"/></g>
+  <polygon points="1204,332 1188,322 1190,342" fill="#e56b8c"/><polygon points="1204,332 1220,322 1218,342" fill="#e56b8c"/><circle cx="1204" cy="332" r="5" fill="#c94f72"/></g>
+  <circle cx="1240" cy="386" r="10" fill="#ffd166" stroke="#e8a87c" stroke-width="3"/>
+  <g id="keypadBox">
+    <rect x="1112" y="244" width="38" height="58" rx="12" fill="#fffaf2" stroke="#e8a87c" stroke-width="3"/>
+    <rect x="1118" y="251" width="26" height="14" rx="5" fill="#eaf7ec"/><circle cx="1131" cy="275" r="4" fill="#ff7a7a" id="padLed"/>
+    <g fill="#f2a65a"><circle cx="1123" cy="289" r="3"/><circle cx="1131" cy="289" r="3"/><circle cx="1139" cy="289" r="3"/></g>
+  </g>
+  <text x="1204" y="452" text-anchor="middle" fill="#a9765a" font-size="13">🚪 the way out</text>
+</g>
+
+<!-- monstera in the corner -->
+<g><path d="M318 440 h52 l-7-38 h-38Z" fill="#e56b8c"/><rect x="314" y="396" width="60" height="12" rx="6" fill="#c94f72"/>
+<g fill="#6fbf8a"><ellipse cx="344" cy="362" rx="17" ry="26" transform="rotate(-14 344 362)"/><ellipse cx="314" cy="376" rx="14" ry="22" transform="rotate(-42 314 376)"/><ellipse cx="376" cy="374" rx="14" ry="22" transform="rotate(38 376 374)"/></g>
+<g stroke="#4e8a5a" stroke-width="3" stroke-linecap="round"><path d="M344 398 v-34 M340 398 l-20-20 M348 398 l22-22"/></g></g>
+
+<!-- floor cushion + yarn ball -->
+<g><ellipse cx="392" cy="512" rx="52" ry="20" fill="#8ec9e8"/><ellipse cx="392" cy="506" rx="52" ry="20" fill="#a8d8f0"/><circle cx="392" cy="504" r="5" fill="#7fb8dd"/></g>
+<g><circle cx="908" cy="516" r="19" fill="#f28ba8"/><path d="M892 506 q16 10 32 2 M890 518 q18 8 36-2 M900 500 q4 18 14 30" stroke="#e56b8c" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M924 528 q34 12 58 2" stroke="#e56b8c" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>
+
+<!-- hotspots -->
+<rect class="hot" id="hotClock" x="976" y="70" width="140" height="372" rx="20"/>
+<rect class="hot" id="hotDrawer" x="554" y="358" width="172" height="72" rx="16"/>
+<rect class="hot" id="hotShelf" x="38" y="60" width="258" height="376" rx="22"/>
+<rect class="hot" id="hotChart" x="344" y="58" width="174" height="214" rx="16"/>
+<rect class="hot" id="hotOrrery" x="850" y="300" width="112" height="112" rx="16"/>
+<rect class="hot" id="hotDoor" x="1108" y="88" width="162" height="356" rx="20"/>
+<circle class="hot" id="hotWindow" cx="640" cy="172" r="112"/>
+</svg>
+
+<div class="modal" id="noteModal"><div class="panel">
+  <h2>💌 A Note from Mimi</h2>
+  <div id="notePaper">“Hi hi! If you're reading this, my study locked itself again — it does that when the cat naps too long. 🐱<br>
+  The <b>planets</b> remember their order, just like my star map does.<br>
+  Wind up the <b>planet toy</b> and see where they stop — the door loves numbers.<br>
+  — <i>Mimi, map-maker &amp; cat servant</i> 🐾”</div>
+  <p style="margin-top:14px"><button onclick="closeModal('noteModal')">Put it back</button></p>
+</div></div>
+
+<div class="modal" id="booksModal"><div class="panel">
+  <h2>📚 The Seven Planet Books</h2>
+  <p>Seven squishy cloth books with planet stickers.<br>Pull them in the order on Mimi's star map…</p>
+  <div class="bookRow" id="bookRow"></div>
+  <p id="bookMsg" style="min-height:22px"></p>
+  <p><button onclick="closeModal('booksModal')">Step back</button></p>
+</div></div>
+
+<div class="modal" id="padModal"><div class="panel">
+  <h2>🔢 Door Keypad</h2>
+  <p>Four digits. The door loves numbers.<br><small>(click, or type 0–9 · ⌫ deletes · Esc closes)</small></p>
+  <div id="padDisplay">––––</div>
+  <div class="pad" id="padGrid"></div>
+  <p id="padMsg" style="min-height:22px"></p>
+  <p><button onclick="closeModal('padModal')">Step back</button></p>
+</div></div>
+
+<div class="modal" id="winModal"><div class="panel">
+  <div class="stars">🎉 🌈 🎉</div>
+  <h2>You Escaped!</h2>
+  <p id="winText"></p>
+  <p style="margin-top:14px"><button onclick="location.reload()">Play again</button></p>
+</div></div>
+
+<div class="modal" id="introModal"><div class="panel">
+  <div class="stars">🐱 🌙 ✨</div>
+  <h2>Mimi's Cozy Study</h2>
+  <p>Oops — the study door clicked shut behind you, and the keypad beside it glows red. The cat is no help at all; she's asleep on the rug.<br>
+  Somewhere in this one cozy room are <b>three locks</b> — and everything you need is hiding in plain sight.</p>
+  <p style="margin-top:10px">🖱 Click to look around · select an item, then click where to use it · <b>H</b> for a hint</p>
+  <p style="margin-top:16px"><button id="startBtn" style="font-size:17px;padding:10px 36px">Let's go!</button></p>
+</div></div>
+</div>
+
+<div id="bar">
+  <div id="msg">The door is locked. Warm lamplight, a sleeping cat, and a cuckoo clock ticking away…</div>
+  <div id="inv"><span class="lbl">POCKET</span>
+    <div class="slot empty" id="slot0"></div><div class="slot empty" id="slot1"></div><div class="slot empty" id="slot2"></div>
+  </div>
+</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const S={key:false,drawer:false,note:false,books:false,crank:false,orrery:false,code:'',sel:null,started:0,hints:0,over:false,pulled:[]};
+const CODE='4729';
+/* star string lights */
+(function(){let g='';const cols=['#ffd166','#f28ba8','#8ec9e8','#9fd0a8','#f7a95c'];
+  for(let s=0;s<2;s++){const y0=s?8:-14;let d='M-10 '+(44+y0);
+    for(let x=0;x<=1280;x+=160)d+=' Q '+(x+80)+' '+(92+y0)+' '+(x+160)+' '+(44+y0);
+    g+='<path d="'+d+'" fill="none" stroke="#c98d55" stroke-width="2.5"/>';
+    for(let i=0;i<16;i++){const x=40+i*80,t=((x%160)/160),y=(44+y0)+2*t*(1-t)*48;
+      g+='<line x1="'+x+'" y1="'+y+'" x2="'+x+'" y2="'+(y+9)+'" stroke="#c98d55" stroke-width="2.5"/>'
+        +'<path class="bulb" style="animation-delay:'+(i*0.23+s)+'s" transform="translate('+x+' '+(y+19)+')" d="M0-9 L2.7-2.8 L9.5-2.8 L4 1.8 L5.9 8.2 L0 4.4 L-5.9 8.2 L-4 1.8 L-9.5-2.8 L-2.7-2.8Z" fill="'+cols[(i+s)%5]+'"/>';}}
+  $('stringLights').innerHTML=g;})();
+/* chart: planet stickers in order = book order clue */
+const SPHERES=[['☉','#f2b84b','gold'],['☽','#a8c8e8','silver'],['♂','#f28b82','red'],['☿','#8fd0a8','green'],['♃','#c3a6e0','violet'],['♀','#7fb8dd','blue'],['♄','#d9a066','brown']];
+const ORDER=[1,3,0,5,2,6,4]; /* silver, green, gold, blue, red, brown, violet */
+(function(){let g='';const pts=[[388,166],[408,146],[432,160],[454,142],[472,168],[452,192],[416,196]];
+  pts.forEach((p,i)=>{if(i)g+='<line x1="'+pts[i-1][0]+'" y1="'+pts[i-1][1]+'" x2="'+p[0]+'" y2="'+p[1]+'" stroke="#e56b8c" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round"/>';});
+  pts.forEach((p,i)=>{const s=SPHERES[ORDER[i]];g+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="12.5" fill="'+s[1]+'" stroke="#fffaf2" stroke-width="3"/><text x="'+p[0]+'" y="'+(p[1]+5)+'" text-anchor="middle" font-size="13" fill="#7a4a36" font-weight="bold">'+s[0]+'</text>';});
+  g+='<text x="431" y="220" text-anchor="middle" fill="#b5563c" font-size="12" font-weight="bold">'+ORDER.map(i=>SPHERES[i][0]).join(' → ')+'</text>';
+  $('chartStars').innerHTML=g;})();
+/* shelf books decoration */
+(function(){const cols=['#f28ba8','#7fb8dd','#8fd0a8','#ffd166','#c3a6e0','#f7a95c','#f2b8c6','#a8d8f0'];let g='',seed=7;
+  const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+  [84,194,304].forEach(y=>{let x=60;while(x<258){const w=14+rnd()*12,h=76+rnd()*16;
+    g+='<rect x="'+x+'" y="'+(y+92-h)+'" width="'+w+'" height="'+h+'" rx="5" fill="'+cols[Math.floor(rnd()*cols.length)]+'"/>'
+      +'<rect x="'+(x+3)+'" y="'+(y+92-h+8)+'" width="'+(w-6)+'" height="5" rx="2.5" fill="#ffffffaa"/>';x+=w+3;}});
+  $('shelfBooks').innerHTML=g;})();
+/* clock ticks */
+(function(){let g='';for(let i=0;i<12;i++){const a=i*Math.PI/6,x1=1046+Math.sin(a)*30,y1=206-Math.cos(a)*30,x2=1046+Math.sin(a)*35,y2=206-Math.cos(a)*35;
+  g+='<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#c98d55" stroke-width="'+(i%3?2.5:4)+'" stroke-linecap="round"/>';}$('clockTicks').innerHTML=g;})();
+/* orrery planets */
+function drawPlanets(spun){const cols=['#a8c8e8','#8fd0a8','#f28b82','#7fb8dd'];let g='';
+  const pos=spun?[[857,338],[905,304],[953,338],[905,366]]:[[878,320],[932,320],[882,358],[930,356]];
+  pos.forEach((p,i)=>{g+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(8-i)+'" fill="'+cols[i]+'" stroke="#fffaf2" stroke-width="2.5"/>';});
+  if(spun)g+='<g><rect x="852" y="272" width="106" height="26" rx="13" fill="#fff3c9" stroke="#f2a65a" stroke-width="2.5"/><text x="905" y="290" text-anchor="middle" fill="#b5563c" font-size="15" font-weight="bold" letter-spacing="3">4 · 7 · 2 · 9</text></g>';
+  $('planets').innerHTML=g;}
+drawPlanets(false);
+
+const ITEMS={key:['🗝️','BRASS KEY'],note:['💌','MIMI\'S NOTE'],crank:['⚙️','CRANK']};
+function inv(){return [S.key&&'key',S.note&&'note',S.crank&&'crank'].filter(Boolean)}
+function renderInv(){const it=inv();for(let i=0;i<3;i++){const el=$('slot'+i),k=it[i];
+  el.className='slot'+(k?'':' empty')+(S.sel===k?' sel':'');
+  el.innerHTML=k?ITEMS[k][0]+'<small>'+ITEMS[k][1]+'</small>':'';
+  el.onclick=k?()=>{if(k==='note'){openModal('noteModal');return}S.sel=S.sel===k?null:k;renderInv();
+    say(S.sel?'You hold the '+ITEMS[k][1].toLowerCase()+'. Click where to use it.':'You put it away.')}:null;}}
+function say(t){$('msg').textContent=t}
+function openModal(id){$(id).classList.add('open')}
+function closeModal(id){$(id).classList.remove('open')}
+function objective(){const done=[S.drawer,S.books,S.over];
+  done.forEach((d,i)=>{$('obj'+(i+1)).className='obj'+(d?' done':(done.slice(0,i).every(Boolean)?' now':''))});}
+
+$('hotClock').onclick=()=>{if(!S.key){S.key=true;$('clockKey').style.display='none';renderInv();
+    say('Behind the cuckoo clock glass, a brass key hangs on a hook — hiding in plain sight. You take it. 🗝️');}
+  else say('Tick, tock. The little pendulum moon swings happily. No cuckoo today — she is probably napping too.');};
+$('hotWindow').onclick=()=>say('The moon is smiling over the rooftops. The round window is painted shut — the mint door is the only way out.');
+$('hotChart').onclick=()=>say('Mimi\'s star map, pinned to the corkboard: ☽ → ☿ → ☉ → ♀ → ♂ → ♄ → ♃. “Pull the books like this!”');
+$('hotDrawer').onclick=()=>{if(S.drawer){openModal('noteModal');return}
+  if(S.sel==='key'){S.drawer=true;S.note=true;S.sel=null;$('drawerLock').textContent='🔓';renderInv();objective();
+    say('The brass key turns with a happy clunk. Inside the drawer: a note from Mimi. 💌');setTimeout(()=>openModal('noteModal'),650);}
+  else say('The desk drawer is locked. A small brass keyhole, shiny from years of use. The tea is still warm, though.');};
+$('hotShelf').onclick=()=>{if(S.books&&!S.crank){S.crank=true;$('compartment').style.display='none';renderInv();
+    say('You take the brass crank from the secret compartment. ⚙️');return}
+  if(S.books){say('The compartment behind the books stands empty now. The cat snores on.');return}
+  buildBooks();openModal('booksModal');};
+function buildBooks(){const row=$('bookRow');row.innerHTML='';S.pulled=[];
+  SPHERES.forEach((s,i)=>{const b=document.createElement('div');b.className='book';b.style.background='linear-gradient('+s[1]+','+s[1]+'cc)';
+    b.textContent=s[0]+' '+s[2];b.onclick=()=>pullBook(i,b);row.appendChild(b);});
+  $('bookMsg').textContent='';}
+function pullBook(i,el){if(S.books)return;
+  if(i===ORDER[S.pulled.length]){S.pulled.push(i);el.classList.add('pulled');
+    $('bookMsg').textContent='Click… ('+S.pulled.length+' of 7)';
+    if(S.pulled.length===7){S.books=true;objective();$('compartment').style.display='';
+      $('bookMsg').textContent='🎉 A panel slides aside behind the books — a secret compartment!';
+      setTimeout(()=>{closeModal('booksModal');say('Behind the seven planet books, a compartment — and inside it, a brass crank. Click the shelf to take it. ⚙️');},1100);}}
+  else{S.pulled=[];document.querySelectorAll('.book').forEach(b=>b.classList.remove('pulled'));
+    $('bookMsg').textContent='Boing — the books bounce back. Wrong order; check the star map…';}}
+$('hotOrrery').onclick=()=>{if(S.orrery){say('The little planets rest in their alignment: 4 · 7 · 2 · 9, on the sign above the toy.');return}
+  if(S.sel==='crank'){S.orrery=true;S.sel=null;renderInv();drawPlanets(true);
+    say('The crank fits! You wind — the planets twirl round and settle, and a sign pops up: 4 · 7 · 2 · 9. ✨');}
+  else say('A cute planet toy, still and a little dusty. There is an empty crank socket on its side.');};
+$('hotDoor').onclick=()=>{if(S.over)return;S.code='';padRender();$('padMsg').textContent='';openModal('padModal');};
+function padRender(){$('padDisplay').textContent=(S.code+'––––').slice(0,4)}
+function padPress(k){if(k==='⌫')S.code=S.code.slice(0,-1);
+  else if(k==='↵'){if(S.code===CODE)win();else{$('padMsg').textContent='✖ Buzz! The little LED stays red.';S.code='';}}
+  else if(S.code.length<4)S.code+=k;
+  padRender();if(S.code.length===4&&k!=='⌫')setTimeout(()=>padPress('↵'),260);}
+(function(){const g=$('padGrid');['1','2','3','4','5','6','7','8','9','⌫','0','↵'].forEach(k=>{
+  const b=document.createElement('button');b.textContent=k;b.onclick=()=>padPress(k);g.appendChild(b);});})();
+function win(){S.over=true;objective();closeModal('padModal');$('padLed').setAttribute('fill','#5ac46a');
+  $('doorLight').firstElementChild.setAttribute('opacity','.6');
+  const t=Math.floor((Date.now()-S.started)/1000),mm=String(Math.floor(t/60)).padStart(2,'0'),ss=String(t%60).padStart(2,'0');
+  $('winText').innerHTML='The keypad chirps green, the wreath wobbles, and the mint door swings open. The cat opens one eye, unimpressed. 🐱<br><br>⏱ Escaped in <b>'+mm+':'+ss+'</b> · hints used: <b>'+S.hints+'</b><br>'+(S.hints===0?'⭐⭐⭐ Purr-fect — no hints needed!':S.hints<=2?'⭐⭐ The planets approve.':'⭐ Out is out!');
+  say('The door stands open. You are free — mind the yarn ball. 🧶');setTimeout(()=>openModal('winModal'),700);}
+const HINTS=[()=>!S.key?'Something golden glints behind the cuckoo clock glass…':!S.drawer?'Select the brass key in your pocket, then click the desk drawer.':null,
+  ()=>!S.books?'The star map shows an order: ☽ → ☿ → ☉ → ♀ → ♂ → ♄ → ♃. Pull the shelf books in that order.':!S.crank?'Take the crank from the compartment behind the books.':null,
+  ()=>!S.orrery?'Select the crank, then click the planet toy to wind it.':'The planets stopped on four numbers. Type them into the door keypad.'];
+function hint(){for(const h of HINTS){const t=h();if(t){S.hints++;say('💡 '+t);return}}say('💡 The door is open — walk through!');}
+$('hintBtn').onclick=hint;
+$('restartBtn').onclick=()=>location.reload();
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal').forEach(m=>m.classList.remove('open'));
+  else if(e.key==='h'||e.key==='H')hint();
+  else if($('padModal').classList.contains('open')){if(/^[0-9]$/.test(e.key))padPress(e.key);
+    else if(e.key==='Backspace')padPress('⌫');else if(e.key==='Enter')padPress('↵');}});
+setInterval(()=>{if(!S.started||S.over)return;const t=Math.floor((Date.now()-S.started)/1000);
+  $('timer').textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');},500);
+renderInv();objective();
+/* screenshot states for the dossier */
+const shot=new URLSearchParams(location.search).get('shot');
+if(shot){S.started=Date.now()-83000;
+  if(shot==='start'){say('Oops — the study door clicked shut behind you. Three locks, one sleeping cat, and everything you need hiding in plain sight.');}
+  if(shot==='play'||shot==='keypad'||shot==='win'){S.key=true;S.drawer=true;S.note=true;S.books=true;S.crank=true;S.orrery=true;
+    $('clockKey').style.display='none';$('drawerLock').textContent='🔓';drawPlanets(true);renderInv();objective();
+    say('The planets twirl to a stop — 4 · 7 · 2 · 9 on the little sign. The door keypad awaits. ✨');}
+  if(shot==='keypad'){S.code='47';padRender();openModal('padModal');}
+  if(shot==='win'){win();}
+}else{openModal('introModal');}
+$('startBtn').onclick=()=>{closeModal('introModal');S.started=Date.now();};
+</script>
+</body>
+</html>
