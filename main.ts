@@ -1,3 +1,10 @@
+// Mimi's Cozy Study — a cozy picture-book escape room (Node 22, standard library only).
+// One warm room, three chained locks: a brass key behind the cuckoo clock glass opens the desk
+// drawer, the star chart's planet order tells which books to pull for the crank, and the crank
+// turns the planet toy until it shows the door keypad code. Hand-drawn SVG, a sleeping cat,
+// fairy lights and a hint button; fully offline, keyboard and mouse.
+// Entry point below copies game/ and screenshots/ to /output and writes the dossier.
+//
 // A working best-game-01 entry (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
 // modules, no library and no network request), and the program hands it in. It copies game/ and
